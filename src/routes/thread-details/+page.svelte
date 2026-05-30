@@ -1,5 +1,7 @@
 <script lang="ts">
     import AppLayout from "$lib/components/layout/AppLayout.svelte";
+    import gavel from '$lib/assets/gavel.svg';
+    import favicon from '$lib/assets/favicon.svg';
 
     const activityStream = [
         { type: 'update', user: 'Sarah Jenkins', avatar: 'https://i.pravatar.cc/40?u=sarah', action: 'modified Subnet Settings', details: 'Updated the routing table for `vpc-main-public` to include the specific CIDR block 10.0.4.0/24. Awaiting propagation status.', time: '12m ago' },
@@ -82,7 +84,7 @@
                     </section>
 
                     <!-- Activity Stream -->
-                    <section class="border-gray-200 border p-4 rounded-sm">
+                    <section class="border-gray-200 border p-4 space-y-12 rounded-sm">
                         <div class="flex justify-between items-center mb-4">
                             <h2 class="text-lg font-semibold text-gray-900">Activity Stream</h2>
                             <div class="flex items-center space-x-2">
@@ -116,6 +118,38 @@
                                 </div>
                             {/each}
                         </div>
+
+                        <!-- Chat Box for Updates -->
+                        <div class="max-w-8xl mx-auto">
+                            <div class="flex items-center space-x-4 mb-3">
+                                <button class="flex items-center space-x-2 text-sm font-medium border border-gray-300 px-3 py-1.5 rounded-md hover:bg-gray-50">
+                                    <span>Target: Regression Thread (#LOGIN-API)</span>
+                                    <svg class="w-4 h-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </button>
+                                <div class="w-px h-6 bg-gray-300"></div>
+                                <div class="flex items-center space-x-2">
+                                    <button class="px-3 py-1 text-sm font-bold text-green-700 bg-green-100 border border-green-200 rounded-md hover:bg-green-200">RESOLVED</button>
+                                    <button class="px-3 py-1 text-sm font-bold text-red-700 bg-red-100 border border-red-200 rounded-md hover:bg-red-200">BLOCKED</button>
+                                    <button class="px-3 py-1 text-sm font-bold text-orange-700 bg-orange-100 border border-orange-200 rounded-md hover:bg-orange-200">MONITORING</button>
+                                </div>
+                            </div>
+                            <div class="flex items-end space-x-3 pb-1">
+                                <div class="flex-1 relative">
+                                    <div class="flex-row items-center space-y-4">
+                                        <div class="flex items-center space-x-2">
+                                            <input type="text" placeholder="Type tactical summary for your thread update..." class="w-full bg-gray-100 border-gray-200 border rounded-lg pl-4 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+                                        <div class="flex items-center space-x-2">
+                                            <textarea placeholder="Add details about your update here..." class="w-full h-32 bg-gray-100 border-gray-200 border rounded-lg pl-4 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button class="flex items-center justify-center space-x-2 bg-gray-800 text-white font-medium px-6 py-3 rounded-lg hover:bg-gray-900">
+                                    <span>Send update</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                                </button>
+                            </div>
+                        </div>
                     </section>
                 </div>
 
@@ -142,6 +176,7 @@
                     <!-- Key Decisions -->
                     <section class="border-gray-200 border p-4 rounded-sm">
                         <div class="flex justify-between items-center mb-3">
+                            <img src={gavel} alt="gavel icon" class="w-8 bg-white" />
                             <h2 class="text-lg font-semibold text-gray-900">Key Decisions</h2>
                             <span class="text-sm font-medium bg-gray-200 px-2 py-1 rounded-md">3 TOTAL</span>
                         </div>
