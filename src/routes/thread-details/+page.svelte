@@ -1,13 +1,13 @@
 <script lang="ts">
     import AppLayout from "$lib/components/layout/AppLayout.svelte";
     import gavel from '$lib/assets/gavel.svg';
-    import favicon from '$lib/assets/favicon.svg';
+    import { TicketStates } from '$lib';
 
-    const activityStream = [
+    let activityStream = $state([
         { type: 'update', user: 'Sarah Jenkins', avatar: 'https://i.pravatar.cc/40?u=sarah', action: 'modified Subnet Settings', details: 'Updated the routing table for `vpc-main-public` to include the specific CIDR block 10.0.4.0/24. Awaiting propagation status.', time: '12m ago' },
         { type: 'decision', user: 'Marcus Thorne', avatar: 'https://i.pravatar.cc/40?u=marcus', action: 'Decision Mode', details: 'Proceeding with regional failover test at 02:00 UTC. Approved by SRE Council.', time: '4h ago' },
         { type: 'blocker', user: 'System Monitor', avatar: null, action: 'Blocker Identified', details: 'P99 latency crossed 200ms threshold for 5 consecutive minutes in primary region.', tag: 'AWS_RDS_LATENCY_P99_EXCEEDED', time: '1h ago' },
-    ];
+    ])
 
     const keyDecisions = [
         { title: 'Regional failover scheduled for UTC 02:00', user: 'Marcus Thorne', time: '4h ago', completed: true },
@@ -26,6 +26,40 @@
         { type: 'Google Chat', source: 'Space: Infra-Updates', message: '"Routing table for vpc-main-public has been updated. Propagating now.' },
     ];
 
+    const colorClasses: { [key: string]: { normal: string, selected: string } } = {
+        blue: { normal: 'text-blue-700 bg-blue-100 border-blue-200 hover:bg-blue-200', selected: 'bg-blue-600 text-white border-blue-600 border border-4 border-black p-4' },
+        yellow: { normal: 'text-yellow-700 bg-yellow-100 border-yellow-200 hover:bg-yellow-200', selected: 'bg-yellow-500 text-white border-yellow-500 border border-4 border-black p-4' },
+        red: { normal: 'text-red-700 bg-red-100 border-red-200 hover:bg-red-200', selected: 'bg-red-600 text-white border-red-600 border border-4 border-black p-4' },
+        orange: { normal: 'text-orange-700 bg-orange-100 border-orange-200 hover:bg-orange-200', selected: 'bg-orange-500 text-white border-orange-500 border border-4 border-black p-4' },
+        green: { normal: 'text-green-700 bg-green-100 border-green-200 hover:bg-green-200', selected: 'bg-green-600 text-white border-green-600 border border-4 border-black p-4' },
+    };
+
+    let selectedStatus = $state('');
+
+    function handleStatusClick(status: string) {
+        if (selectedStatus === status) {
+            selectedStatus = ''; // Toggle off
+        } else {
+            selectedStatus = status; // Select
+        }
+    }
+
+    let statusUpdate = $state({
+        type: selectedStatus,
+        summary: '',
+        description: '',
+    })
+    function addUpdate(statusUpdate: IThreadUpdate) {
+        activityStream = [...activityStream, {
+            type: statusUpdate.type,
+            action: statusUpdate.summary,
+            details: statusUpdate.description,
+            user: 'Self',
+            avatar: null,
+            tag: '',
+            time: 'now',
+        }]
+    }
 </script>
 
 <svelte:head>
@@ -128,23 +162,28 @@
                                 </button>
                                 <div class="w-px h-6 bg-gray-300"></div>
                                 <div class="flex items-center space-x-2">
-                                    <button class="px-3 py-1 text-sm font-bold text-green-700 bg-green-100 border border-green-200 rounded-md hover:bg-green-200">RESOLVED</button>
-                                    <button class="px-3 py-1 text-sm font-bold text-red-700 bg-red-100 border border-red-200 rounded-md hover:bg-red-200">BLOCKED</button>
-                                    <button class="px-3 py-1 text-sm font-bold text-orange-700 bg-orange-100 border border-orange-200 rounded-md hover:bg-orange-200">MONITORING</button>
+                                    {#each TicketStates as ticketState}
+                                        <button 
+                                            onclick={() => handleStatusClick(ticketState.status)} 
+                                            class="px-3 py-1 text-sm font-bold border rounded-md transition-colors {selectedStatus === ticketState.status ? colorClasses[ticketState.color].selected : colorClasses[ticketState.color].normal}"
+                                        >
+                                            {ticketState.status}
+                                        </button>
+                                    {/each}
                                 </div>
                             </div>
                             <div class="flex items-end space-x-3 pb-1">
                                 <div class="flex-1 relative">
                                     <div class="flex-row items-center space-y-4">
                                         <div class="flex items-center space-x-2">
-                                            <input type="text" placeholder="Type tactical summary for your thread update..." class="w-full bg-gray-100 border-gray-200 border rounded-lg pl-4 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <input type="text" bind:value={statusUpdate.summary} placeholder="Type tactical summary for your thread update..." class="w-full bg-gray-100 border-gray-200 border rounded-lg pl-4 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                                         </div>
                                         <div class="flex items-center space-x-2">
-                                            <textarea placeholder="Add details about your update here..." class="w-full h-32 bg-gray-100 border-gray-200 border rounded-lg pl-4 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                            <textarea bind:value={statusUpdate.description} placeholder="Add details about your update here..." class="w-full h-32 bg-gray-100 border-gray-200 border rounded-lg pl-4 pr-20 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                                         </div>
                                     </div>
                                 </div>
-                                <button class="flex items-center justify-center space-x-2 bg-gray-800 text-white font-medium px-6 py-3 rounded-lg hover:bg-gray-900">
+                                <button onclick={() => addUpdate(statusUpdate)} class="flex items-center justify-center space-x-2 bg-gray-800 text-white font-medium px-6 py-3 rounded-lg hover:bg-gray-900">
                                     <span>Send update</span>
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
                                 </button>

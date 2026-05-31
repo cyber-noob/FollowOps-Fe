@@ -1,9 +1,4 @@
-interface TicketStates {
-	status: string,
-	color: string
-}
-
-export const ticketStates: TicketStates[] = [
+export const ticketStates: ITicketStates[] = [
 	{
 		status: 'ACTIVE',
 		color: 'blue'
