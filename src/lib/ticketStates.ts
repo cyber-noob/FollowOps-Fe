@@ -18,5 +18,9 @@ export const ticketStates: ITicketStates[] = [
 	{
 		status: 'RESOLVED',
 		color: 'green'
+	},
+	{
+		status: 'UPDATE',
+		color: 'violet'
 	}
 ]

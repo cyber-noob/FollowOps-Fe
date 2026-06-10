@@ -13,7 +13,12 @@ const config = {
 		adapter: adapter()
 	},
 	vitePlugin: {
-		inspector: true
+		inspector: {
+			toggleKeyCombo: 'alt-x', // Press Cmd+Shift (or Ctrl+Shift) to toggle
+			holdMode: false, // Inspect while holding the keys
+			showKeyComboAlert: true, // Shows a hint on the screen
+			openKey: 'o' // Press 'o' to open in your editor
+		}
 	}
 };
 

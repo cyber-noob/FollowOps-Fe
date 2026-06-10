@@ -4,9 +4,9 @@
     import { TicketStates } from '$lib';
 
     let activityStream = $state([
-        { type: 'update', user: 'Sarah Jenkins', avatar: 'https://i.pravatar.cc/40?u=sarah', action: 'modified Subnet Settings', details: 'Updated the routing table for `vpc-main-public` to include the specific CIDR block 10.0.4.0/24. Awaiting propagation status.', time: '12m ago' },
-        { type: 'decision', user: 'Marcus Thorne', avatar: 'https://i.pravatar.cc/40?u=marcus', action: 'Decision Mode', details: 'Proceeding with regional failover test at 02:00 UTC. Approved by SRE Council.', time: '4h ago' },
-        { type: 'blocker', user: 'System Monitor', avatar: null, action: 'Blocker Identified', details: 'P99 latency crossed 200ms threshold for 5 consecutive minutes in primary region.', tag: 'AWS_RDS_LATENCY_P99_EXCEEDED', time: '1h ago' },
+        { type: 'ACTIVE', color: 'blue', user: 'Sarah Jenkins', avatar: 'https://i.pravatar.cc/40?u=sarah', action: 'modified Subnet Settings', details: 'Updated the routing table for `vpc-main-public` to include the specific CIDR block 10.0.4.0/24. Awaiting propagation status.', time: '12m ago' },
+        { type: 'UPDATE', color: 'violet', user: 'Marcus Thorne', avatar: 'https://i.pravatar.cc/40?u=marcus', action: 'Decision Mode', details: 'Proceeding with regional failover test at 02:00 UTC. Approved by SRE Council.', time: '4h ago' },
+        { type: 'BLOCKER', color: 'red', user: 'System Monitor', avatar: null, action: 'Blocker Identified', details: 'P99 latency crossed 200ms threshold for 5 consecutive minutes in primary region.', tag: 'AWS_RDS_LATENCY_P99_EXCEEDED', time: '1h ago' },
     ])
 
     const keyDecisions = [
@@ -32,26 +32,32 @@
         red: { normal: 'text-red-700 bg-red-100 border-red-200 hover:bg-red-200', selected: 'bg-red-600 text-white border-red-600 border border-4 border-black p-4' },
         orange: { normal: 'text-orange-700 bg-orange-100 border-orange-200 hover:bg-orange-200', selected: 'bg-orange-500 text-white border-orange-500 border border-4 border-black p-4' },
         green: { normal: 'text-green-700 bg-green-100 border-green-200 hover:bg-green-200', selected: 'bg-green-600 text-white border-green-600 border border-4 border-black p-4' },
+        violet: { normal: 'text-violet-700 bg-violet-100 border-violet-200 hover:bg-violet-200', selected: 'bg-violet-600 text-white border-violet-600 border border-4 border-black p-4' },
     };
 
     let selectedStatus = $state('');
+    $inspect(selectedStatus)
 
-    function handleStatusClick(status: string) {
+    function handleStatusClick(status: string, color: string) {
         if (selectedStatus === status) {
             selectedStatus = ''; // Toggle off
         } else {
             selectedStatus = status; // Select
+            statusUpdate.color = color
+            statusUpdate.type = selectedStatus
         }
     }
 
     let statusUpdate = $state({
-        type: selectedStatus,
+        type: '',
+        color: 'red',
         summary: '',
         description: '',
     })
     function addUpdate(statusUpdate: IThreadUpdate) {
         activityStream = [...activityStream, {
             type: statusUpdate.type,
+            color: statusUpdate.color,
             action: statusUpdate.summary,
             details: statusUpdate.description,
             user: 'Self',
@@ -60,6 +66,31 @@
             time: 'now',
         }]
     }
+
+    /****************** Custom Dropdown for Main ticket State *******************/
+    let isOpen = $state(false);
+    let mainTicketSelectedStatus: {status: string, color: string} = $state({
+        status: 'ACTIVE',
+        color: 'green'
+    });
+
+    function selectOption(name: string, color: string) {
+        mainTicketSelectedStatus = {
+            status: name,
+            color: color
+        }
+        isOpen = false;
+    }
+
+    const customDropdownColors: {[key: string]: string} = {
+        blue: 'bg-blue-500',
+        yellow: 'bg-yellow-500',
+        red: 'bg-red-500',
+        green: 'bg-green-500',
+        orange: 'bg-orange-500',
+        violet: 'bg-violet-500',
+    }
+    /****************** ************************************ *******************/
 </script>
 
 <svelte:head>
@@ -93,11 +124,37 @@
                 </div>
                 <div class="flex items-center justify-between">
                     <h1 class="text-3xl font-bold text-gray-900">Database Migration Latency in us-east-1</h1>
-                    <button class="flex items-center space-x-2 px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50">
-                        <span class="w-2.5 h-2.5 bg-green-500 rounded-full"></span>
-                        <span class="text-sm font-medium text-gray-800">OPEN</span>
-                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                    </button>
+
+                    <!-- Custom Dropdown -->
+                    <div class="relative w-64 font-sans">
+                        <button
+                          type="button"
+                          onclick={() => isOpen = !isOpen}
+                          class="flex flex-row items-center space-x-4 px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50"
+                        >
+                            <span class="w-2.5 h-2.5 {customDropdownColors[mainTicketSelectedStatus?.color]} rounded-full"></span>
+                            <span  class="text-sm font-medium text-gray-800">{mainTicketSelectedStatus?.status}</span>
+                            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+
+                        {#if isOpen}
+                            <ul class="absolute z-10 mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto p-0 m-0 list-none">
+                                {#each TicketStates as ticketState}
+                                    <li>
+                                        <button
+                                          type="button"
+                                          onclick={() => selectOption(ticketState.status, ticketState.color)}
+                                          class="flex w-full items-center space-x-4 px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50"
+                                        >
+                                            <span class="w-2.5 h-2.5 {customDropdownColors[ticketState.color]} rounded-full"></span>
+                                            <span class="text-sm font-medium text-gray-800">{ticketState.status}</span>
+    <!--                                        <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{ticketState.status}</span>-->
+                                        </button>
+                                    </li>
+                                {/each}
+                            </ul>
+                        {/if}
+                    </div>
                 </div>
             </section>
 
@@ -139,7 +196,10 @@
                                     </div>
                                     <div class="flex-1 bg-gray-50 border border-gray-200 rounded-lg p-4">
                                         <div class="flex justify-between items-center mb-2">
-                                            <p class="text-sm font-medium text-gray-900"><span class="font-bold">{item.user}</span> {item.action}</p>
+                                            <div class="flex flex-row items-center space-x-2">
+                                                <p class="text-sm font-medium text-gray-900"><span class="font-bold">{item.user}</span> {item.action}</p>
+                                                <span class="text-xs font-semibold uppercase px-2 py-0.5 rounded-full {colorClasses[item.color].normal}">{item.type}</span>
+                                            </div>
                                             <span class="text-xs text-gray-500">{item.time}</span>
                                         </div>
                                         <div class="text-sm text-gray-600">
@@ -164,7 +224,7 @@
                                 <div class="flex items-center space-x-2">
                                     {#each TicketStates as ticketState}
                                         <button 
-                                            onclick={() => handleStatusClick(ticketState.status)} 
+                                            onclick={() => handleStatusClick(ticketState.status, ticketState.color)}
                                             class="px-3 py-1 text-sm font-bold border rounded-md transition-colors {selectedStatus === ticketState.status ? colorClasses[ticketState.color].selected : colorClasses[ticketState.color].normal}"
                                         >
                                             {ticketState.status}

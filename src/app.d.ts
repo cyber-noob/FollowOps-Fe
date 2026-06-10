@@ -9,6 +9,7 @@ declare global {
 
 	interface IThreadUpdate {
 		type: string,
+		color: string
 		summary: string,
 		description: string,
 	}
